@@ -45,10 +45,50 @@ get_cpu_usage() {
     printf "Total CPU Usage: %s%%\n" "$cpu_usage"
 }
 
+get_memory_usage() {
+    if [[ ! -r /proc/meminfo ]]; then
+        echo "Error: Memory statistics are only available on Linux systems." >&2
+        return 1
+    fi
+
+    local total_memory
+    local free_memory
+    local available_memory
+    local used_memory
+    local memory_usage
+
+    total_memory=$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)
+    free_memory=$(awk '/^MemFree:/ { print $2 }' /proc/meminfo)
+    available_memory=$(awk '/^MemAvailable:/ { print $2 }' /proc/meminfo)
+
+    if [[ -z "$total_memory" || -z "$free_memory" || -z "$available_memory" ]] || (( total_memory <= 0 )); then
+        echo "Error: Unable to read memory statistics." >&2
+        return 1
+    fi
+
+    used_memory=$((total_memory - available_memory))
+
+    memory_usage=$(awk -v total="$total_memory" -v used="$used_memory" \
+        'BEGIN { printf "%.2f", used / total * 100 }')
+
+    printf "Total Memory: %s MB\n" "$((total_memory / 1024))"
+    printf "Used Memory: %s MB\n" "$((used_memory / 1024))"
+    printf "Free Memory: %s MB\n" "$((free_memory / 1024))"
+    printf "Available Memory: %s MB\n" "$((available_memory / 1024))"
+    printf "Memory Usage: %s%%\n" "$memory_usage"
+}
+
 main() {
+    local status=0
+
     echo "Server Performance Stats"
     echo
-    get_cpu_usage
+
+    get_cpu_usage || status=1
+    echo
+    get_memory_usage || status=1
+
+    return "$status"
 }
 
 main "$@"
