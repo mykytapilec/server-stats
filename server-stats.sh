@@ -171,6 +171,34 @@ get_top_memory_processes() {
     printf "%s\n" "$processes"
 }
 
+get_os_version() {
+    if [[ ! -r /etc/os-release ]]; then
+        echo "Error: OS version information is only available on Linux systems." >&2
+        return 1
+    fi
+
+    local os_name
+    local os_version
+
+    os_name=$(awk -F= '$1 == "PRETTY_NAME" { sub(/^"/, "", $2); sub(/"$/, "", $2); print $2; exit }' /etc/os-release)
+
+    if [[ -z "$os_name" ]]; then
+        os_name=$(awk -F= '$1 == "NAME" { sub(/^"/, "", $2); sub(/"$/, "", $2); print $2; exit }' /etc/os-release)
+        os_version=$(awk -F= '$1 == "VERSION" { sub(/^"/, "", $2); sub(/"$/, "", $2); print $2; exit }' /etc/os-release)
+
+        if [[ -z "$os_name" ]]; then
+            echo "Error: Unable to read OS version information." >&2
+            return 1
+        fi
+
+        if [[ -n "$os_version" ]]; then
+            os_name="$os_name $os_version"
+        fi
+    fi
+
+    printf "OS Version: %s\n" "$os_name"
+}
+
 main() {
     local status=0
 
@@ -186,6 +214,8 @@ main() {
     get_top_cpu_processes || status=1
     echo
     get_top_memory_processes || status=1
+    echo
+    get_os_version || status=1
 
     return "$status"
 }
