@@ -199,6 +199,36 @@ get_os_version() {
     printf "OS Version: %s\n" "$os_name"
 }
 
+get_uptime() {
+    if [[ ! -r /proc/uptime ]]; then
+        echo "Error: Uptime information is only available on Linux systems." >&2
+        return 1
+    fi
+
+    local uptime_seconds
+    local days
+    local hours
+    local minutes
+    local seconds
+
+    read -r uptime_seconds _ < /proc/uptime
+
+    if [[ ! "$uptime_seconds" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+        echo "Error: Unable to read uptime information." >&2
+        return 1
+    fi
+
+    uptime_seconds=${uptime_seconds%%.*}
+
+    days=$((uptime_seconds / 86400))
+    hours=$(((uptime_seconds % 86400) / 3600))
+    minutes=$(((uptime_seconds % 3600) / 60))
+    seconds=$((uptime_seconds % 60))
+
+    printf "Uptime: %d days, %02d hours, %02d minutes, %02d seconds\n" \
+        "$days" "$hours" "$minutes" "$seconds"
+}
+
 main() {
     local status=0
 
@@ -216,6 +246,8 @@ main() {
     get_top_memory_processes || status=1
     echo
     get_os_version || status=1
+    echo
+    get_uptime || status=1
 
     return "$status"
 }
