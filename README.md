@@ -22,7 +22,10 @@ A Bash script for displaying basic server performance statistics on Linux system
 
 - Linux operating system
 - Bash
-- Standard Linux utilities: `top`, `free`, `df`, `ps`, `uptime`, and `who`
+- Standard utilities: `awk`, `sleep`, `uname`, `df`, `ps`, and `who`
+- `lastb` for failed login attempts
+- Read access to `/proc` and `/etc/os-release`
+- Read access to `/var/log/btmp` for failed login attempts
 
 ## Usage
 
