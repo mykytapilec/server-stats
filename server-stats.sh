@@ -78,6 +78,45 @@ get_memory_usage() {
     printf "Memory Usage: %s%%\n" "$memory_usage"
 }
 
+get_disk_usage() {
+    if ! command -v df >/dev/null 2>&1; then
+        echo "Error: The df command is required to read disk statistics." >&2
+        return 1
+    fi
+
+    if [[ "$(uname -s)" != "Linux" ]]; then
+        echo "Error: Disk statistics are only supported on Linux systems." >&2
+        return 1
+    fi
+
+    local disk_stats
+    local total_disk
+    local used_disk
+    local free_disk
+    local disk_usage
+
+    if ! disk_stats=$(df -kP / 2>/dev/null | awk 'NR == 2 { print $2, $3, $4, $5 }'); then
+        echo "Error: Unable to read disk statistics." >&2
+        return 1
+    fi
+
+    read -r total_disk used_disk free_disk disk_usage <<< "$disk_stats"
+
+    if [[ -z "$total_disk" || -z "$used_disk" || -z "$free_disk" || -z "$disk_usage" ]]; then
+        echo "Error: Unable to parse disk statistics." >&2
+        return 1
+    fi
+
+    total_disk=$(awk -v value="$total_disk" 'BEGIN { printf "%.2f", value / 1048576 }')
+    used_disk=$(awk -v value="$used_disk" 'BEGIN { printf "%.2f", value / 1048576 }')
+    free_disk=$(awk -v value="$free_disk" 'BEGIN { printf "%.2f", value / 1048576 }')
+
+    printf "Total Disk Space: %s GB\n" "$total_disk"
+    printf "Used Disk Space: %s GB\n" "$used_disk"
+    printf "Free Disk Space: %s GB\n" "$free_disk"
+    printf "Disk Usage: %s\n" "$disk_usage"
+}
+
 main() {
     local status=0
 
@@ -87,6 +126,8 @@ main() {
     get_cpu_usage || status=1
     echo
     get_memory_usage || status=1
+    echo
+    get_disk_usage || status=1
 
     return "$status"
 }
