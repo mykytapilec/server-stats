@@ -117,6 +117,33 @@ get_disk_usage() {
     printf "Disk Usage: %s\n" "$disk_usage"
 }
 
+get_top_cpu_processes() {
+    if ! command -v ps >/dev/null 2>&1; then
+        echo "Error: The ps command is required to read process statistics." >&2
+        return 1
+    fi
+
+    if [[ "$(uname -s)" != "Linux" ]]; then
+        echo "Error: Process statistics are only supported on Linux systems." >&2
+        return 1
+    fi
+
+    local processes
+
+    if ! processes=$(ps -eo pid,user,%cpu,comm --sort=-%cpu | awk 'NR == 1 || NR <= 6'); then
+        echo "Error: Unable to read process statistics." >&2
+        return 1
+    fi
+
+    if [[ -z "$processes" ]]; then
+        echo "Error: No process statistics available." >&2
+        return 1
+    fi
+
+    echo "Top 5 Processes by CPU Usage:"
+    printf "%s\n" "$processes"
+}
+
 main() {
     local status=0
 
@@ -128,6 +155,8 @@ main() {
     get_memory_usage || status=1
     echo
     get_disk_usage || status=1
+    echo
+    get_top_cpu_processes || status=1
 
     return "$status"
 }
