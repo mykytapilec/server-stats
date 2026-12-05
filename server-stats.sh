@@ -229,6 +229,29 @@ get_uptime() {
         "$days" "$hours" "$minutes" "$seconds"
 }
 
+get_load_average() {
+    if [[ ! -r /proc/loadavg ]]; then
+        echo "Error: Load average information is only available on Linux systems." >&2
+        return 1
+    fi
+
+    local load_1
+    local load_5
+    local load_15
+
+    read -r load_1 load_5 load_15 _ < /proc/loadavg
+
+    if [[ ! "$load_1" =~ ^[0-9]+([.][0-9]+)?$ ]] ||
+        [[ ! "$load_5" =~ ^[0-9]+([.][0-9]+)?$ ]] ||
+        [[ ! "$load_15" =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+        echo "Error: Unable to read load average information." >&2
+        return 1
+    fi
+
+    printf "Load Average: 1 min: %s, 5 min: %s, 15 min: %s\n" \
+        "$load_1" "$load_5" "$load_15"
+}
+
 main() {
     local status=0
 
@@ -248,6 +271,8 @@ main() {
     get_os_version || status=1
     echo
     get_uptime || status=1
+    echo
+    get_load_average || status=1
 
     return "$status"
 }
