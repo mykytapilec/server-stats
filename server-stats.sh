@@ -252,6 +252,29 @@ get_load_average() {
         "$load_1" "$load_5" "$load_15"
 }
 
+get_logged_in_users() {
+    if ! command -v who >/dev/null 2>&1; then
+        echo "Error: The who command is required to read logged-in users." >&2
+        return 1
+    fi
+
+    local logged_in_users
+
+    if ! logged_in_users=$(who 2>/dev/null); then
+        echo "Error: Unable to read logged-in users." >&2
+        return 1
+    fi
+
+    echo "Logged-in Users:"
+
+    if [[ -z "$logged_in_users" ]]; then
+        echo "No users are currently logged in."
+        return 0
+    fi
+
+    printf "%s\n" "$logged_in_users"
+}
+
 main() {
     local status=0
 
@@ -273,6 +296,8 @@ main() {
     get_uptime || status=1
     echo
     get_load_average || status=1
+    echo
+    get_logged_in_users || status=1
 
     return "$status"
 }
