@@ -275,6 +275,34 @@ get_logged_in_users() {
     printf "%s\n" "$logged_in_users"
 }
 
+get_failed_login_attempts() {
+    if ! command -v lastb >/dev/null 2>&1; then
+        echo "Error: The lastb command is required to read failed login attempts." >&2
+        return 1
+    fi
+
+    if [[ ! -r /var/log/btmp ]]; then
+        echo "Error: Failed login records are unavailable or inaccessible." >&2
+        return 1
+    fi
+
+    local failed_logins
+
+    if ! failed_logins=$(lastb 2>/dev/null); then
+        echo "Error: Unable to read failed login attempts." >&2
+        return 1
+    fi
+
+    echo "Failed Login Attempts:"
+
+    if [[ -z "$failed_logins" ]]; then
+        echo "No failed login attempts found."
+        return 0
+    fi
+
+    printf "%s\n" "$failed_logins"
+}
+
 main() {
     local status=0
 
@@ -298,6 +326,8 @@ main() {
     get_load_average || status=1
     echo
     get_logged_in_users || status=1
+    echo
+    get_failed_login_attempts || status=1
 
     return "$status"
 }
